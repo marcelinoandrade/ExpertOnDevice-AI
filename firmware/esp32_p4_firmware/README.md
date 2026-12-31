@@ -1,6 +1,6 @@
-# ESP32-P4-EYE Firmware — ESP32 AI Assistant
+# ESP32-P4-EYE Firmware — ExpertOnDevice-AI (P4-EYE Pro)
 
-Firmware principal do projeto. Roda no **ESP32-P4** com co-processador Wi-Fi **ESP32-C6** via ESP-Hosted (SDIO 4-bit).
+Firmware da variante com visão do projeto. Roda no **ESP32-P4** com co-processador Wi-Fi **ESP32-C6** via ESP-Hosted (SDIO 4-bit).
 
 ## Hardware
 
@@ -29,7 +29,7 @@ components/
 
 ## Configuração
 
-**Opção 1 — `secret.h` (recompilação necessária):**
+**Opção 1 — `secret.h` (fallback de compilação):**
 ```bash
 cp components/bsp/include/secret.h.example components/bsp/include/secret.h
 # Edite secret.h com SSID, senha e token da API
@@ -37,16 +37,16 @@ idf.py -p COM12 build flash monitor
 ```
 
 **Opção 2 — Captive Portal (sem recompilar):**
-1. Segure `ENCODER + BTN1` por **10 segundos**
+1. Segure `BTN2 + BTN3` por **10 segundos** (conforme `components/app/src/app.c`)
 2. Conecte ao Wi-Fi `Assistant-Config-P4` (sem senha)
 3. Acesse `http://192.168.4.1` no browser
-4. Preencha SSID, senha e token → dispositivo reinicia
+4. Preencha Wi-Fi, token, URL, modelo e personalidade → dispositivo reinicia
 
 **Opção 3 — `settings.json` no SD card:**
 ```
 /sdcard/data/settings.json
 ```
-Ver template em [`sd_card_template/data/settings.json`](sd_card_template/data/settings.json).
+Estrutura JSON com objetos `wifi` (`ssid`, `password`), `ai` (`token`, `personality`, `base_url`, `model`) e `hardware` (`volume`, `brightness`), conforme implementado em `components/app/src/config_manager.c`.
 
 ## O que é salvo no SD Card
 
@@ -78,8 +78,13 @@ CONFIG_LWIP_MAX_SOCKETS=16
 
 ## LLM
 
-Hoje: OpenAI GPT-4o via `secret.h`. Para trocar de provedor, altere `APP_AI_ENDPOINT` e `APP_AI_HOST` em `app.c` e recompile.
-Roadmap: troca dinâmica via `settings.json` sem recompilação.
+O módulo `components/app/src/config_manager.c` carrega dinamicamente `ai.base_url`, `ai.model` (valor padrão `gpt-4o`), `ai.token` e `ai.personality` a partir de `/sdcard/data/settings.json` (atualizável via Captive Portal), mantendo `secret.h` como fallback de compilação.
+
+Em `components/app/src/app.c`, o tratamento de modelos distingue as etapas de áudio e visão:
+
+- **Etapa de áudio (modo somente Voz e Ciclo 1 de Foto+Voz — transcrição):** o firmware aplica seleção condicional: quando `ai.model` é igual a `"gpt-4o"`, utiliza o fallback estático legado `APP_AI_MODEL_AUDIO_TEXT` (`"gpt-4o-audio-preview"`, descontinuado pela OpenAI em maio de 2026); para qualquer outro valor, envia diretamente `ai.model`.
+- **Etapa de visão (Ciclo 2 de Foto+Voz):** envia a imagem JPEG capturada junto ao texto transcrito utilizando diretamente `ai.model`, o que exige um modelo com suporte a entrada de imagens (modelos exclusivamente de áudio não atendem a essa etapa).
+- **Situação de validação:** os registros históricos de ensaios na P4 constam em [`docs/log_tecnico_p4.md`](../../docs/log_tecnico_p4.md). A desacoplagem entre modelo de áudio e modelo de visão e a validação em hardware de modelos substitutos na P4 permanecem pendentes.
 
 ---
 ← [Voltar ao projeto principal](../../README.md)
