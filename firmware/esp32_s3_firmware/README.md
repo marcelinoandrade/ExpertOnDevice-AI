@@ -31,9 +31,9 @@ Nesta versão, a plataforma suporta **Display LCD com Tela Touch**, **SD Card pa
 
 O firmware do ESP32-S3 separa aquisição de áudio, interface gráfica, conectividade e armazenamento em cartão SD:
 
-- **Gestão de PSRAM:** Buffers pesados (áudio RAW, encoding Base64 e strings JSON maiores) utilizam `PSRAM` externa (`MALLOC_CAP_SPIRAM`), preservando a RAM interna do S3.
+- **Gestão de PSRAM:** A alocação do buffer de aquisição de áudio (`APP_AUDIO_BUFFER_LEN`) prioriza a `PSRAM` externa (`MALLOC_CAP_SPIRAM`), com fallback para RAM interna (`MALLOC_CAP_INTERNAL`); a fila de áudio em `app_storage.c` também aloca em PSRAM, enquanto buffers auxiliares (como Base64 e serialização JSON) utilizam o alocador padrão de heap (`malloc`).
 - **Concorrência e Filas (FreeRTOS):** A separação entre o núcleo da aplicação e os drivers (como LVGL) utiliza fila de eventos, com acesso ao barramento SPI (display e SD) protegido por mutex (`bsp_lvgl_lock()`).
-- **Armazenamento Oportunista Offline:** A escrita de áudios `.WAV` e logs (`CHAT.TXT`) no cartão SD ocorre de forma assíncrona em janelas ociosas após a resposta da API.
+- **Armazenamento Offline em Cartão SD:** O áudio capturado é enfileirado em PSRAM (`app_storage_queue_audio()`) para gravação assíncrona em `.WAV` (`RHHMMSS.WAV`) pela tarefa oportunista; já o histórico de respostas é gravado diretamente via `app_storage_save_chat_log()` no arquivo diário `CMMDD.TXT` em `/sdcard/logs/chat/` (com proteção do barramento SPI via `bsp_lvgl_lock()`).
 - **Push-to-Talk e Resposta Preservada:** Acionamento de gravação vinculado ao estado físico do botão; a última resposta permanece visível no display até a interação seguinte.
 - **Deep Sleep:** Após inatividade (concluídas as gravações pendentes no SD Card), o firmware desinicializa periféricos e entra em *deep sleep*, com retorno via `Wake-On-Pin` Ext1.
 

@@ -78,7 +78,13 @@ CONFIG_LWIP_MAX_SOCKETS=16
 
 ## LLM
 
-O módulo `components/app/src/config_manager.c` carrega dinamicamente `ai.base_url`, `ai.model`, `ai.token` e `ai.personality` a partir de `/sdcard/data/settings.json` (atualizável via Captive Portal), mantendo `secret.h` como fallback de compilação. Observação: o fluxo de áudio em `components/app/src/app.c` ainda mantém um fallback estático (`APP_AI_MODEL_AUDIO_TEXT`) para modelo *preview* — recomenda-se definir explicitamente o modelo vigente (`gpt-audio-mini`) no Captive Portal ou em `settings.json`.
+O módulo `components/app/src/config_manager.c` carrega dinamicamente `ai.base_url`, `ai.model` (valor padrão `gpt-4o`), `ai.token` e `ai.personality` a partir de `/sdcard/data/settings.json` (atualizável via Captive Portal), mantendo `secret.h` como fallback de compilação.
+
+Em `components/app/src/app.c`, o tratamento de modelos distingue as etapas de áudio e visão:
+
+- **Etapa de áudio (modo somente Voz e Ciclo 1 de Foto+Voz — transcrição):** o firmware aplica seleção condicional: quando `ai.model` é igual a `"gpt-4o"`, utiliza o fallback estático legado `APP_AI_MODEL_AUDIO_TEXT` (`"gpt-4o-audio-preview"`, descontinuado pela OpenAI em maio de 2026); para qualquer outro valor, envia diretamente `ai.model`.
+- **Etapa de visão (Ciclo 2 de Foto+Voz):** envia a imagem JPEG capturada junto ao texto transcrito utilizando diretamente `ai.model`, o que exige um modelo com suporte a entrada de imagens (modelos exclusivamente de áudio não atendem a essa etapa).
+- **Situação de validação:** os registros históricos de ensaios na P4 constam em [`docs/log_tecnico_p4.md`](../../docs/log_tecnico_p4.md). A desacoplagem entre modelo de áudio e modelo de visão e a validação em hardware de modelos substitutos na P4 permanecem pendentes.
 
 ---
 ← [Voltar ao projeto principal](../../README.md)

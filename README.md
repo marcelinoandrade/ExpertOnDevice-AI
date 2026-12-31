@@ -68,9 +68,9 @@ The wire format is OpenAI Chat Completions with `input_audio` (WAV in base64) an
 
 | Model | Status |
 |---|---|
-| `gpt-audio-mini` | Tested on S3 (Aug 2026). Current default to put in the portal. |
-| `gpt-audio-1.5` | Same family; use if you want the larger audio model. |
-| `gpt-4o-mini-audio-preview` / `gpt-4o-audio-preview` | **Retired by OpenAI (May 2026).** A device still holding these names gets HTTP 404. Change the model in the portal. |
+| `gpt-audio-mini` | Tested on S3 (Aug 2026). Current default for S3 audio-only in the portal (does not support image input on P4 Photo+Voice). |
+| `gpt-audio-1.5` | Same family; audio-only option (not validated for P4 Photo+Voice). |
+| `gpt-4o-mini-audio-preview` / `gpt-4o-audio-preview` | **Retired by OpenAI (May 2026).** Historically used on S3/P4; a device still holding these names gets HTTP 404. |
 | Groq, Ollama, LiteLLM, anything `/v1/chat/completions` | Compatible on paper. **Not validated on this hardware yet.** Open an issue with the `provider-test` tag if you try. |
 
 Cloud is Architecture A (default). Architecture B is your own gateway: same POST from the ESP32, Whisper + LLM on your network, OpenAI-shaped SSE back. Firmware unchanged; you only edit the URL. Local inference is not free — it costs your GPU and your time — but the audio never has to leave the building.
@@ -136,7 +136,7 @@ The S3 path: I2S → PSRAM PCM → 100 Hz high-pass → WAV/base64 → HTTPS SSE
 
 Done: push-to-talk, Captive Portal, SD audit trail, multi-turn history in PSRAM, SNTP timestamps, S3 deep sleep, P4 camera mode.
 
-Not done: on-chip TTS, wake-word, OTA, BLE companion, a shared `app/` between S3 and P4, encrypted tokens on the SD card. The P4 audio path still has a hardcoded preview-model fallback in C — set the model in the portal anyway.
+Not done: on-chip TTS, wake-word, OTA, BLE companion, a shared `app/` between S3 and P4, encrypted tokens on the SD card. On the P4, the audio stage still relies on the retired `APP_AI_MODEL_AUDIO_TEXT` (`gpt-4o-audio-preview`) fallback when `ai.model` is `gpt-4o`, while the Photo+Voice vision stage requires an image-capable model; substitute models for P4 have not yet been validated on hardware.
 
 ---
 
