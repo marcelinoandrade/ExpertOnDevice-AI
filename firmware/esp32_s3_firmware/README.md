@@ -1,7 +1,7 @@
-# ESP32-S3 Firmware — ESP32 AI Assistant (Wearable & Display)
+# ESP32-S3 Firmware — ExpertOnDevice-AI (S3 Lite)
 
-Versão para **ESP32-S3** focada em fluidez, interações de áudio, conectividade e altíssima eficiência energética com hardware acessível.
-Nesta nova versão, a plataforma suporta **Display LCD com Tela Touch**, **SD Card para armazenamento offline**, **Captive Portal**, **SNTP** e gestão inteligente de bateria (**Deep Sleep**).
+Versão para **ESP32-S3** focada em fluidez, interações de áudio, conectividade e eficiência energética com hardware acessível.
+Nesta versão, a plataforma suporta **Display LCD com Tela Touch**, **SD Card para armazenamento offline**, **Captive Portal**, **SNTP** e gestão de energia com **Deep Sleep**.
 
 ## Hardware compatível
 
@@ -25,17 +25,17 @@ Nesta nova versão, a plataforma suporta **Display LCD com Tela Touch**, **SD Ca
 | Captive Portal | ✅ | ✅ |
 | SNTP / RTC | ✅ | ✅ |
 | Wi-Fi | Nativo STA | Via C6 (ESP-Hosted) |
-| Deep Sleep | ✅ Otimizado (< microamperes) | ❌ |
+| Deep Sleep | ✅ Implementado (medição laboratorial não publicada) | ❌ |
 
-## Arquitetura de Software e Robustez (Nota 8.8/10)
+## Arquitetura de Software
 
-O firmware do ESP32-S3 foi construído com arquitetura profissional de altíssima resiliência, garantindo que o display, o processamento de áudio e a rede fluam sem gargalos ou *crashes*:
+O firmware do ESP32-S3 separa aquisição de áudio, interface gráfica, conectividade e armazenamento em cartão SD:
 
-- **Gestão de PSRAM:** Todo o tráfego pesado (buffers de áudio PDM RAW de centenas de KB, encoding Base64 e strings JSON maiores) sofre `offloading` exclusivamente para a memória `PSRAM` externa (utilizando a flag `MALLOC_CAP_SPIRAM`). Isso bloqueia fragmentações e protege a limitada memória RAM interna do S3.
-- **Concorrência e Filas (FreeRTOS):** A separação entre o Core da Aplicação e os Drivers (como o LVGL de interface gráfica) é orquestrada por uma *Event Queue* principal. Modificações visuais e lógicas de estado rodam seguras, e o acesso ao barramento SPI (por onde transita tanto o display de vídeo quanto o SD) é chaveado com mutex rígido (`bsp_lvgl_lock()`), impedindo conflitos.
-- **Armazenamento Oportunista Offline:** A escrita de áudios brutos em arquivos `.WAV` e o persistir de Logs (`CHAT.TXT`) para o SD Card acontecem via filas secundárias assíncronas. Os *saves* ocorrem exatamente na janela ociosa do processamento (depois da resposta da IA ou em momentos oportunos), não impactando a velocidade do diálogo.
-- **Push-to-Talk Perfeito e Resposta Preservada:** Acionamento de gravação amarrado 100% ao estado físico do botão. O envio das requisições detecta interrupções reais (borda de descida para gravar, de subida para enviar a LLM). A última resposta recebida do modelo é mantida travada no display para consulta do usuário até a próxima gravação.
-- **Deep Sleep Inteligente:** Ao entrar em ociosidade por muito tempo (após garantir que os uploads e filas estouraram no SDCard e não há processamentos ativos), o firmware executa _deinit_ gracioso no Micro SD e Display, mergulhando no estado de Microamperes. O botão de gravação reativa o chip na mesma hora através de `Wake-On-Pin` Ext1 configurado.
+- **Gestão de PSRAM:** Buffers pesados (áudio RAW, encoding Base64 e strings JSON maiores) utilizam `PSRAM` externa (`MALLOC_CAP_SPIRAM`), preservando a RAM interna do S3.
+- **Concorrência e Filas (FreeRTOS):** A separação entre o núcleo da aplicação e os drivers (como LVGL) utiliza fila de eventos, com acesso ao barramento SPI (display e SD) protegido por mutex (`bsp_lvgl_lock()`).
+- **Armazenamento Oportunista Offline:** A escrita de áudios `.WAV` e logs (`CHAT.TXT`) no cartão SD ocorre de forma assíncrona em janelas ociosas após a resposta da API.
+- **Push-to-Talk e Resposta Preservada:** Acionamento de gravação vinculado ao estado físico do botão; a última resposta permanece visível no display até a interação seguinte.
+- **Deep Sleep:** Após inatividade (concluídas as gravações pendentes no SD Card), o firmware desinicializa periféricos e entra em *deep sleep*, com retorno via `Wake-On-Pin` Ext1.
 
 ## Build e Gravação
 

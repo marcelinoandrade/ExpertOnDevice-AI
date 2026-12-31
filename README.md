@@ -56,7 +56,7 @@ S3 is the wearable-shaped device: push-to-talk, 8 kHz capture, high-pass filter,
 
 ## What you configure in the field
 
-Hold the record button + profile control for ~10 s (S3) or BTN2 + BTN3 (P4). Join `Assistant-Config-S3` / `Assistant-Config-P4` (no password). Open [http://192.168.4.1](http://192.168.4.1). Wi-Fi, token, URL, model, personality, and up to six specialist profiles are written to `/sdcard/data/config.txt`. The device reboots. No USB, no recompile.
+Hold the record button + profile control for ~10 s (S3) or BTN2 + BTN3 (P4). Join `Assistant-Config-S3` / `Assistant-Config-P4` (no password). Open [http://192.168.4.1](http://192.168.4.1). Wi-Fi, token, URL, model, personality, and specialist profiles are written to the SD card (`/sdcard/data/config.txt` on S3; `/sdcard/data/settings.json` on P4). The device reboots. No USB, no recompile.
 
 ![Captive Portal — model set to gpt-audio-mini](imagens/Captive%20Portal.png)
 
@@ -112,7 +112,7 @@ idf.py -p /dev/ttyACM0 build flash monitor
 
 **Use:** hold the encoder / record button, speak, release, wait. On the P4, Photo+Voice is a second mode (knob + capture, then hold to ask about the picture).
 
-**SD layout:** `/sdcard/media/audio/*.wav`, `/sdcard/media/images/*.jpg`, `/sdcard/logs/chat/*.txt`, `/sdcard/data/config.txt`.
+**SD layout:** `/sdcard/media/audio/*.wav`, `/sdcard/media/images/*.jpg`, `/sdcard/logs/chat/*.txt`, `/sdcard/data/config.txt` (S3) or `/sdcard/data/settings.json` (P4).
 
 ---
 
